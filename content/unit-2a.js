@@ -30,7 +30,7 @@
 
   window.COURSE = window.COURSE || { term: 'Term 2', units: [] };
   window.COURSE.units.push({
-    id: '2a', code: '11.2A', title: 'Information systems',
+    id: '2a', code: '11.2A', term: 'Term 2', title: 'Information systems',
     topics: [
       /* ======================= 1. Relational databases & keys ======================= */
       {

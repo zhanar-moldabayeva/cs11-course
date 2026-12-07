@@ -152,11 +152,18 @@ function renderWho() {
 function updateChrome() { $('progbar').style.width = (USER ? overall() : 0) + '%'; renderSteps(); renderPane(); }
 
 /* ---------- left stepper ---------- */
+const OPENU = new Set();
 function renderSteps() {
   const nav = $('steps'); let h = '';
+  let term = null;
+  const curU = VIEW.item && ITEM[VIEW.item] ? ITEM[VIEW.item].unit : null;
   for (const u of C.units) {
-    h += `<div class="unit"><h3>${esc(u.code)} · ${esc(u.title)}</h3>`;
+    if (u.term && u.term !== term) { term = u.term; h += `<div class="term">${esc(term)}</div>`; }
     const its = ITEMS.filter((i) => i.unit === u);
+    const open = u === curU || OPENU.has(u.id);
+    const dn = its.filter((it) => { const s = topicStats(it); return s.done === s.total; }).length;
+    h += `<div class="unit"><h3><button class="uh ${open ? 'open' : ''}" data-unit="${u.id}" aria-expanded="${open}"><span>${esc(u.code)} · ${esc(u.title)}</span><em>${dn}/${its.length}</em></button></h3>`;
+    if (!open) { h += '</div>'; continue; }
     its.forEach((it, n) => {
       const s = topicStats(it), cur = VIEW.item === it.id;
       const cls = s.done === s.total ? 'done' : s.done ? 'part' : '';
@@ -170,6 +177,7 @@ function renderSteps() {
   }
   nav.innerHTML = h;
   nav.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => go(b.dataset.item, b.dataset.step || null));
+  nav.querySelectorAll('[data-unit]').forEach((b) => b.onclick = () => { const id = b.dataset.unit; if (OPENU.has(id)) OPENU.delete(id); else OPENU.add(id); renderSteps(); });
 }
 function go(item, step) {
   if (TEST_RUN && item !== TEST_RUN) { if (!confirm('The test is running. Leave the test page? (Time keeps going.)')) return; TEST_RUN = null; }
@@ -221,7 +229,7 @@ function nextItemBtn(it) { const i = ITEMS.indexOf(it); const n = ITEMS[i + 1]; 
 
 /* ---------- login ---------- */
 function loginHTML() {
-  return `<div class="kick">${esc(C.term)}</div><h2>Welcome to Computer Science 11</h2><div class="lesson"><p>Study the theory, answer the questions, train in the trainers and do your homework. Your progress is saved and your teacher can see it.</p></div>
+  return `<div class="kick">${esc([...new Set(C.units.map((u) => u.term || C.term))].join(' · '))}</div><h2>Welcome to Computer Science 11</h2><div class="lesson"><p>Study the theory, answer the questions, train in the trainers and do your homework. Your progress is saved and your teacher can see it.</p></div>
   <div class="login card" style="padding:18px 20px;margin-top:10px"><label for="lname">First name and surname</label><input id="lname" autocomplete="name" placeholder="e.g. Aruzhan Serikova">
   <label for="lcls">Class</label><select id="lcls"><option value="">Choose…</option>${CLASSES.map((c) => `<option>${c}</option>`).join('')}</select>
   <label for="lcode">Personal 4-digit code</label><input id="lcode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
@@ -534,7 +542,7 @@ function showOverlay(title, text) {
 function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => { t.hidden = true; }, 3000); }
 
 /* ---------- teacher mode ---------- */
-let TPIN = store.get('cs11:tpin') || null, TDATA = null, TTAB = 'overview', TCLS = '11C', TSTU = null, TTR = null;
+let TPIN = store.get('cs11:tpin') || null, TDATA = null, TTAB = 'overview', TCLS = '11C', TSTU = null, TTR = null, TUNIT = 'all';
 function openTeacher() {
   const T = $('teach'), W = $('wrap');
   if (!T.hidden) { T.hidden = true; W.hidden = false; $('btnT').classList.remove('on'); return; }
@@ -561,7 +569,7 @@ async function renderTeacher() {
   $('tout').onclick = () => { TPIN = null; TDATA = null; store.del('cs11:tpin'); renderTeacher(); };
   $('tclose').onclick = openTeacher; $('tcsv').onclick = exportCSV;
   const b = $('tbody');
-  if (TTAB === 'overview') b.innerHTML = tOverview();
+  if (TTAB === 'overview') { b.innerHTML = tOverview(); const tu = $('tunit'); if (tu) tu.onchange = (e) => { TUNIT = e.target.value; renderTeacher(); }; }
   if (TTAB === 'written') b.innerHTML = tWritten();
   if (TTAB === 'student') b.innerHTML = tStudent();
   if (TTAB === 'students') b.innerHTML = tStudents();
@@ -588,11 +596,12 @@ function statsFromRec(r, it) {
 }
 function tOverview() {
   const S = stuOfCls(); if (!S.length) return `<p class="empty">No students of ${TCLS} have logged in yet.</p>`;
-  let h = `<p class="empty">Percent = steps completed in the topic; tests show the score. <span class="flag">orange</span> = possible cheating (hover to see why). Click a name to open the student.</p><div class="scroll"><table class="grid"><thead><tr><th>#</th><th>Student</th>${ITEMS.map((it) => `<th title="${esc(it.data.title)}">${it.kind === 'test' ? 'Test ' + esc(it.unit.code) : esc(it.data.short || it.data.title.slice(0, 10))}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  const SHOW = TUNIT === 'all' ? ITEMS : ITEMS.filter((it) => it.unit.id === TUNIT);
+  let h = `<div class="row" style="margin:0 0 8px"><label>Unit <select id="tunit" class="txt" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-height:38px"><option value="all">All units</option>${C.units.map((u) => `<option value="${u.id}" ${u.id === TUNIT ? 'selected' : ''}>${esc((u.term ? u.term + ' · ' : '') + u.code + ' ' + u.title)}</option>`).join('')}</select></label></div><p class="empty">Percent = steps completed in the topic; tests show the score. <span class="flag">orange</span> = possible cheating (hover to see why). Click a name to open the student.</p><div class="scroll"><table class="grid"><thead><tr><th>#</th><th>Student</th>${SHOW.map((it) => `<th title="${esc(it.data.title)}">${it.kind === 'test' ? 'Test ' + esc(it.unit.code) : esc(it.data.short || it.data.title.slice(0, 10))}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
   S.forEach((s, i) => {
     const R = recsOf(s.sid); let d = 0, sus = false;
-    const cells = ITEMS.map((it) => { const r = R.find((x) => x.item === it.id); const c = cellOf(r, it); if (r) d += statsFromRec(r, it).percent; if (c.sus) sus = true; return `<td class="${c.c} ${c.sus ? 'sus' : ''}" title="${esc(c.title || '')}">${c.txt}</td>`; }).join('');
-    h += `<tr class="${sus ? 'sus' : ''}"><td>${i + 1}</td><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td>${cells}<td>${Math.round(d / ITEMS.length)}%</td></tr>`;
+    const cells = SHOW.map((it) => { const r = R.find((x) => x.item === it.id); const c = cellOf(r, it); if (r) d += statsFromRec(r, it).percent; if (c.sus) sus = true; return `<td class="${c.c} ${c.sus ? 'sus' : ''}" title="${esc(c.title || '')}">${c.txt}</td>`; }).join('');
+    h += `<tr class="${sus ? 'sus' : ''}"><td>${i + 1}</td><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td>${cells}<td>${Math.round(d / SHOW.length)}%</td></tr>`;
   });
   return h + '</tbody></table></div>';
 }

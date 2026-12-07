@@ -3,7 +3,9 @@
 A Stepik-style course for Grade 11 Computer Science (NIS Programme 2.0), classes **11C** and **11H**.
 Students study the theory, answer check questions, practise, use the trainers, do exam tasks and homework, and take a unit test at the end of each unit. Every action is saved on the server, and the teacher sees everything in the teacher mode.
 
-Current content: **Term 2** – Unit 11.2A *Information systems* (9 topics + unit test) and Unit 11.2B *Project development: design* (6 topics + unit test).
+Current content:
+- **Term 1** – Unit 11.1A *Computer systems: software* (10 topics + unit test), Unit 11.1B *Web design* (4 topics + unit test), Unit 11.1C *Project development: analysis* (4 topics + unit test).
+- **Term 2** – Unit 11.2A *Information systems* (9 topics + unit test) and Unit 11.2B *Project development: design* (6 topics + unit test).
 
 ## How a topic works
 
@@ -56,7 +58,7 @@ Without Upstash variables the data is saved to `.data/course.json`.
 
 ## Adding content
 
-Each unit is one file in `content/` (`unit-2a.js`, `unit-2b.js`) that pushes a unit into `window.COURSE.units`; add the file to `index.html`. A topic has `theory` (HTML strings and `{ check: question }`), `practice`, `trainers`, `exam` (with the official mark scheme in `ms`) and `homework` (`variants`, `rubric`, `minWords`, `marks`); a unit has a `test`. Question types: `mcq`, `tf`, `multi`, `fill` (accepted answers; `re:` for a regular expression), `order`, `match`. Run `npm run check` after editing.
+Each unit is one file in `content/` (`unit-1a.js` … `unit-2b.js`) that pushes a unit (with `term`) into `window.COURSE.units`; add the file to `index.html` and to `FILES` in `scripts/check-content.mjs`. A topic has `theory` (HTML strings and `{ check: question }`), `practice`, `trainers`, `exam` (with the official mark scheme in `ms`) and `homework` (`variants`, `rubric`, `minWords`, `marks`); a unit has a `test`. Question types: `mcq`, `tf`, `multi`, `fill` (accepted answers; `re:` for a regular expression), `order`, `match`. Run `npm run check` after editing.
 
 ## Sources
 

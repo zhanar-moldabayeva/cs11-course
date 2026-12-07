@@ -38,7 +38,7 @@
 
   window.COURSE = window.COURSE || { term: 'Term 2', units: [] };
   window.COURSE.units.push({
-    id: '2b', code: '11.2B', title: 'Project development: design',
+    id: '2b', code: '11.2B', term: 'Term 2', title: 'Project development: design',
     topics: [
       /* ======================= 1. Designing a new system ======================= */
       {
