@@ -13,7 +13,7 @@
 import crypto from 'node:crypto';
 import * as store from '../lib/store.js';
 
-const CLASSES = ['11C', '11N'];
+const CLASSES = ['11C', '11H'];
 const K_STU = 'course:students';
 const K_REC = 'course:progress';
 const TRAINERS = ['ddl', 'dml', 'dfd', 'norm', 'valid', 'db', 'agg'];

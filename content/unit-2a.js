@@ -58,7 +58,7 @@
            <p>Example: house numbers repeat (many streets have house 5) and postcodes repeat (many houses share one postcode), but <i>Number + Postcode</i> together point to exactly one house: <code>House(<u>Number</u>, Road, Colour, <u>Postcode</u>)</code>.</p>
            <p>Composite keys are typical for <b>link tables</b>, e.g. <code>Results(<u>StudentID</u>, <u>ExamID</u>, Mark)</code> – one student takes many exams, one exam is taken by many students, but each student has one mark per exam.</p>`,
           `<h3>Foreign key</h3><p>A <b>foreign key</b> is a field in one table that refers to the <b>primary key of another table</b>. It creates the link (relationship) between the tables.</p>
-           ${tbl(['ClassID', 'ClassName', 'Teacher'], [['1', '11C', 'Moldabayeva'], ['2', '11N', 'Smagulova']], [0])}
+           ${tbl(['ClassID', 'ClassName', 'Teacher'], [['1', '11C', 'Moldabayeva'], ['2', '11H', 'Smagulova']], [0])}
            ${tbl(['StudentID', 'Name', 'ClassID'], [['7', 'Aruzhan', '1'], ['8', 'Dias', '2'], ['9', 'Mira', '1']], [0])}
            <p><i>ClassID</i> is the primary key of <b>Class</b> and a foreign key in <b>Student</b>. The DBMS can check <b>referential integrity</b>: a student cannot be put in class 5 if class 5 does not exist.</p>`,
           `<div class="key"><b>Remember.</b> Primary key = identifies a record in <i>its own</i> table. Composite key = a primary key made of several fields. Foreign key = a copy of <i>another</i> table’s primary key that links the two tables.</div>`,
@@ -192,10 +192,10 @@
             ['Type', 'the value has the right data type', 'Quantity must be an integer'],
             ['Format', 'the value matches a pattern', 'car plate 123 ABC 01, date DD/MM/YYYY'],
             ['Character', 'contains (or does not contain) certain characters', 'email contains “@”'],
-            ['Lookup', 'the value is in a list of allowed values', 'day of the week, class 11C/11N, username already exists?'],
+            ['Lookup', 'the value is in a list of allowed values', 'day of the week, class 11C/11H, username already exists?'],
             ['Check digit', 'an extra digit calculated from the others', 'barcode (EAN-13), ISBN, bank card (Luhn)'],
            ])}`,
-          { check: { id: 'a4c1', t: 'match', q: 'Match the rule to the validation check.', o: [['Email must contain @', 'Character check'], ['Mark from 0 to 10', 'Range check'], ['Password at least 8 characters', 'Length check'], ['Class must be 11C or 11N', 'Lookup check']] } },
+          { check: { id: 'a4c1', t: 'match', q: 'Match the rule to the validation check.', o: [['Email must contain @', 'Character check'], ['Mark from 0 to 10', 'Range check'], ['Password at least 8 characters', 'Length check'], ['Class must be 11C or 11H', 'Lookup check']] } },
           `<h3>Verification</h3><p><b>Verification</b> checks that the data entered is <b>exactly the same as the original (source)</b> – that nothing was mistyped while copying. It does not check whether the data is reasonable.</p><ul>
            <li><b>Double entry</b> – type the data twice and the computer compares (new password twice). Catches typos, but is slow and misses the same mistake made twice.</li>
            <li><b>Visual check (proofreading)</b> – compare the screen with the paper original. Cheap, but tiring and errors are easily missed.</li>
@@ -446,7 +446,7 @@ HAVING SUM(Product_count) &gt; 50;</code></pre>`,
           rubric: ['Four correct queries: SELECT with WHERE and ORDER BY, INSERT, UPDATE, DELETE (4)', 'One query with an aggregate function (and GROUP BY) (2)', 'Each query is explained in a sentence: what it does and which rows it affects (2)'],
           variants: [
             `<b>Products table.</b> ${tbl(['ProductID', 'Name', 'Category', 'Price', 'Stock'], [['1', 'Pen', 'Stationery', '150', '300'], ['2', 'Notebook', 'Stationery', '450', '120'], ['3', 'Backpack', 'Bags', '9900', '15']])} Write and explain: products cheaper than 500 sorted by price; add a new product; increase the price of Bags by 5%; delete products with Stock = 0; the average price per category.`,
-            `<b>Students table.</b> ${tbl(['ID', 'Name', 'Class', 'Points', 'City'], [['1', 'Asel', '11C', '87', 'Astana'], ['2', 'Bauyrzhan', '11N', '74', 'Kosshy'], ['3', 'Kamila', '11C', '92', 'Astana']])} Write and explain: students of 11C sorted by points (highest first); add a new student; add 5 points to everyone from Kosshy; delete students with fewer than 40 points; the number of students in each class.`,
+            `<b>Students table.</b> ${tbl(['ID', 'Name', 'Class', 'Points', 'City'], [['1', 'Asel', '11C', '87', 'Astana'], ['2', 'Bauyrzhan', '11H', '74', 'Kosshy'], ['3', 'Kamila', '11C', '92', 'Astana']])} Write and explain: students of 11C sorted by points (highest first); add a new student; add 5 points to everyone from Kosshy; delete students with fewer than 40 points; the number of students in each class.`,
             `<b>Flights table.</b> ${tbl(['FlightNo', 'From', 'To', 'Date', 'Price', 'Seats'], [['KC851', 'Astana', 'Almaty', '2026-12-20', '32000', '12'], ['DV707', 'Astana', 'Shymkent', '2026-12-21', '28000', '0']])} Write and explain: flights from Astana sorted by date; add a new flight; reduce the price of flights to Almaty by 10%; delete flights with no seats; the cheapest price for each destination.`,
           ],
         },
@@ -498,7 +498,7 @@ ORDER BY r.score DESC;</code></pre>
           variants: [
             '<b>School library:</b> <code>Reader(ReaderID, Name, Class)</code>, <code>Book(BookID, Title, Author)</code>, <code>Loan(LoanID, ReaderID, BookID, DateTaken)</code>. Write queries: (1) titles of the books taken by readers of 11C; (2) name of the reader, title and date of every loan after 1 December. Explain the join conditions.',
             '<b>Online shop:</b> <code>Customer(CustomerID, Name, City)</code>, <code>Product(ProductID, Name, Price)</code>, <code>OrderLine(OrderID, CustomerID, ProductID, Quantity)</code>. Write queries: (1) names of customers from Astana with their order IDs; (2) customer name, product name and quantity for orders with quantity &gt; 2. Explain the join conditions.',
-            '<b>School olympiad:</b> <code>Student(StudentID, Name, Class)</code>, <code>Olympiad(OlympiadID, Subject, Date)</code>, <code>Result(StudentID, OlympiadID, Score)</code>. Write queries: (1) subjects of the olympiads in which Class 11N took part; (2) student name, subject and score for scores above 80 sorted by score. Explain the join conditions.',
+            '<b>School olympiad:</b> <code>Student(StudentID, Name, Class)</code>, <code>Olympiad(OlympiadID, Subject, Date)</code>, <code>Result(StudentID, OlympiadID, Score)</code>. Write queries: (1) subjects of the olympiads in which Class 11H took part; (2) student name, subject and score for scores above 80 sorted by score. Explain the join conditions.',
           ],
         },
       },

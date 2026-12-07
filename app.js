@@ -12,7 +12,7 @@ const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.ch
 function seeded(seed) { let a = seed || 1; return () => { a ^= a << 13; a ^= a >>> 17; a ^= a << 5; return ((a >>> 0) % 1e6) / 1e6; }; }
 function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const ONLINE = location.protocol.startsWith('http');
-const CLASSES = ['11C', '11N'];
+const CLASSES = ['11C', '11H'];
 
 /* ---------- course index ---------- */
 const ITEMS = []; // {id, kind:'topic'|'test', unit, data}

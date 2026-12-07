@@ -1,6 +1,6 @@
 # Computer Science 11 – online course
 
-A Stepik-style course for Grade 11 Computer Science (NIS Programme 2.0), classes **11C** and **11N**.
+A Stepik-style course for Grade 11 Computer Science (NIS Programme 2.0), classes **11C** and **11H**.
 Students study the theory, answer check questions, practise, use the trainers, do exam tasks and homework, and take a unit test at the end of each unit. Every action is saved on the server, and the teacher sees everything in the teacher mode.
 
 Current content: **Term 2** – Unit 11.2A *Information systems* (9 topics + unit test) and Unit 11.2B *Project development: design* (6 topics + unit test).
