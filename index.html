@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Science 11 · Course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Computer Science <span>11</span></h1>
+  <div class="who" id="who"></div>
+  <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
+</header>
+<div class="wrap" id="wrap">
+  <nav class="card steps" id="steps" aria-label="Course contents"></nav>
+  <main class="card work" id="work" aria-live="polite"></main>
+  <aside class="card side" aria-label="Activity">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="log" aria-selected="true">Activity</button>
+      <button role="tab" data-tab="mine" aria-selected="false">My answers</button>
+      <button role="tab" data-tab="sum" aria-selected="false">Summary</button>
+    </div>
+    <div class="pane" id="pane"></div>
+  </aside>
+</div>
+<div class="teach" id="teach" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/content/unit-2a.js"></script>
+<script src="/content/unit-2b.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

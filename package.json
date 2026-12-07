@@ -1,0 +1,12 @@
+{
+  "name": "cs11-course",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Grade 11 Computer Science online course (NIS Programme 2.0) with progress tracking and teacher mode",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server.js",
+    "check": "node scripts/check-content.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
