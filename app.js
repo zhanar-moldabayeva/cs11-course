@@ -347,9 +347,10 @@ function practiceHTML(it) {
 /* ---------- trainer ---------- */
 function trainerHTML(it) {
   const r = RECS[it.id];
-  let h = `<div class="lesson"><p>Practise in the trainer${it.data.trainers.length > 1 ? 's' : ''}. Enter <b>exactly the same name and class</b> as here – <b>${esc(USER.name)}</b>, <b>${esc(USER.cls)}</b> – so that your teacher sees your trainer results next to this course.</p></div>`;
+  let h = `<div class="lesson"><p>Practise in the trainer${it.data.trainers.length > 1 ? 's' : ''}. The trainer opens already signed in as <b>${esc(USER.name)}</b>, <b>${esc(USER.cls)}</b> – you do not need to type your name again, and your teacher sees your trainer results next to this course.</p></div>`;
+  const who = `name=${encodeURIComponent(USER.name)}&cls=${encodeURIComponent(USER.cls)}`;
   for (const tr of it.data.trainers) h += `<div class="trainer"><div class="ic">🛠️</div><div><h3 style="margin:0 0 6px">${esc(tr.name)}</h3><p style="margin:0 0 8px">${tr.what}</p>
-   <div class="row"><a class="btn pri" href="${tr.url}" target="_blank" rel="noopener" data-open="${esc(tr.name)}" style="text-decoration:none">Open the trainer ↗</a></div></div></div>`;
+   <div class="row"><a class="btn pri" href="${tr.url}${tr.url.includes('?') ? '&' : '?'}${who}" target="_blank" rel="noopener" data-open="${esc(tr.name)}" style="text-decoration:none">Open the trainer ↗</a></div></div></div>`;
   return h + (r && r.steps.trainer ? '<div class="banner"><span>Trainer step marked as finished ✓</span></div>' : `<div class="row"><button class="btn" id="trDone">I have finished the trainer${it.data.trainers.length > 1 ? 's' : ''}</button></div>`);
 }
 

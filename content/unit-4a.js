@@ -66,7 +66,7 @@ ORDER BY a.AppTime;`)}<p>Without the <code>ON</code> condition every appointment
           { id: 'i1p3', t: 'mcq', q: 'Which constraint stops two patients from having the same phone number?', o: ['NOT NULL', 'UNIQUE', 'DEFAULT', 'AUTO_INCREMENT'], a: 1 },
           { id: 'i1p4', t: 'mcq', q: 'What is missing? <code>SELECT p.FullName, a.AppDate FROM Appointments a JOIN Patients p;</code>', o: ['the ON condition', 'ORDER BY', 'a semicolon', 'nothing'], a: 0 },
         ],
-        trainers: [{ name: 'DDL trainer', url: TR + '/ddl', what: 'CREATE TABLE with keys and constraints.' }, { name: 'Database trainer', url: TR + '/db', what: 'Build a multi-table database step by step.' }, { name: 'DML trainer', url: TR + '/dml', what: 'INSERT test data and SELECT with JOIN.' }],
+        trainers: [{ name: 'DDL trainer', url: TR + '/', what: 'CREATE TABLE with keys and constraints.' }, { name: 'Database trainer', url: TR + '/db', what: 'Build a multi-table database step by step.' }, { name: 'DML trainer', url: TR + '/dml', what: 'INSERT test data and SELECT with JOIN.' }],
         exam: [],
         homework: {
           marks: 12, minWords: 80,
