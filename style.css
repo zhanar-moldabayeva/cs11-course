@@ -195,3 +195,15 @@ input.mk.susg{border-color:var(--warn)!important;padding:6px 8px}
 .trres{margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px}
 .trres ul{margin:4px 0 0;padding-left:18px}
 .trres li{margin:2px 0;color:var(--mute)}
+
+/* class overview: frozen # and Student columns, unit header row */
+.grid.ov{border-collapse:separate;border-spacing:0}
+.grid.ov th,.grid.ov td{border-width:0 1px 1px 0}
+.grid.ov tr>*:first-child{border-left-width:1px}
+.grid.ov thead tr:first-child>*{border-top-width:1px}
+.grid.ov .fx0,.grid.ov .fx1{position:sticky;z-index:2;background:var(--card,#fff)}
+.grid.ov th.fx0,.grid.ov th.fx1{background:var(--soft);z-index:4}
+.grid.ov .fx0{left:0;min-width:34px;width:34px}
+.grid.ov .fx1{left:34px;min-width:170px;max-width:220px;overflow:hidden;text-overflow:ellipsis;box-shadow:2px 0 0 var(--line)}
+.grid.ov thead th{top:auto}
+.grid.ov th.uhd{background:#111417;color:#fff;font-family:'Inter Tight',Inter,sans-serif;font-size:12px;white-space:normal;line-height:1.2;text-align:left;padding:5px 8px}

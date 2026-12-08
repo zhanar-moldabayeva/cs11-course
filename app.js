@@ -579,7 +579,7 @@ function showOverlay(title, text) {
 function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => { t.hidden = true; }, 3000); }
 
 /* ---------- teacher mode ---------- */
-let TPIN = store.get('cs11:tpin') || null, TDATA = null, TTAB = 'overview', TCLS = '11C', TSTU = null, TTR = null, TUNIT = 'all';
+let TPIN = store.get('cs11:tpin') || null, TDATA = null, TTAB = 'overview', TCLS = '11C', TSTU = null, TTR = null, TUNIT = 'all', TTERM = 'all';
 function openTeacher() {
   const T = $('teach'), W = $('wrap');
   if (!T.hidden) { T.hidden = true; W.hidden = false; $('btnT').classList.remove('on'); return; }
@@ -606,7 +606,7 @@ async function renderTeacher() {
   $('tout').onclick = () => { TPIN = null; TDATA = null; store.del('cs11:tpin'); renderTeacher(); };
   $('tclose').onclick = openTeacher; $('tcsv').onclick = exportCSV;
   const b = $('tbody');
-  if (TTAB === 'overview') { b.innerHTML = tOverview(); const tu = $('tunit'); if (tu) tu.onchange = (e) => { TUNIT = e.target.value; renderTeacher(); }; }
+  if (TTAB === 'overview') { b.innerHTML = tOverview(); const tu = $('tunit'); if (tu) tu.onchange = (e) => { TUNIT = e.target.value; renderTeacher(); }; const tt = $('tterm'); if (tt) tt.onchange = (e) => { TTERM = e.target.value; TUNIT = 'all'; renderTeacher(); }; }
   if (TTAB === 'written') b.innerHTML = tWritten();
   if (TTAB === 'student') { if (!TTR) { try { TTR = (await API.trainers(TPIN)).trainers; } catch (e) { TTR = null; } } b.innerHTML = tStudent(); }
   if (TTAB === 'students') b.innerHTML = tStudents();
@@ -633,12 +633,22 @@ function statsFromRec(r, it) {
 }
 function tOverview() {
   const S = stuOfCls(); if (!S.length) return `<p class="empty">No students of ${TCLS} have logged in yet.</p>`;
-  const SHOW = TUNIT === 'all' ? ITEMS : ITEMS.filter((it) => it.unit.id === TUNIT);
-  let h = `<div class="row" style="margin:0 0 8px"><label>Unit <select id="tunit" class="txt" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-height:38px"><option value="all">All units</option>${C.units.map((u) => `<option value="${u.id}" ${u.id === TUNIT ? 'selected' : ''}>${esc((u.term ? u.term + ' · ' : '') + u.code + ' ' + u.title)}</option>`).join('')}</select></label></div><p class="empty">Percent = steps completed in the topic; tests show the score. <span class="flag">orange</span> grade = possible cheating in that task (hover to see why). Click a name to open the student.</p><div class="scroll"><table class="grid"><thead><tr><th>#</th><th>Student</th>${SHOW.map((it) => `<th title="${esc(it.data.title)}">${it.kind === 'test' ? 'Test ' + esc(it.unit.code) : esc(it.data.short || it.data.title.slice(0, 10))}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  const terms = [...new Set(C.units.map((u) => u.term).filter(Boolean))];
+  const units = C.units.filter((u) => TTERM === 'all' || u.term === TTERM);
+  if (TUNIT !== 'all' && !units.some((u) => u.id === TUNIT)) TUNIT = 'all';
+  const SHOW = ITEMS.filter((it) => units.includes(it.unit) && (TUNIT === 'all' || it.unit.id === TUNIT));
+  const sel = 'class="txt" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-height:38px"';
+  let h = `<div class="row" style="margin:0 0 8px;gap:12px"><label>Term <select id="tterm" ${sel}><option value="all">All terms</option>${terms.map((t) => `<option ${t === TTERM ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+   <label>Unit <select id="tunit" ${sel}><option value="all">All units${TTERM === 'all' ? '' : ' of ' + esc(TTERM)}</option>${units.map((u) => `<option value="${u.id}" ${u.id === TUNIT ? 'selected' : ''}>${esc(u.code + ' ' + u.title)}</option>`).join('')}</select></label></div>
+   <p class="empty">Percent = steps completed in the topic; tests show the score. <span class="flag">orange</span> grade = possible cheating in that task (hover to see why). Click a name to open the student.</p>`;
+  // header row 1: unit names spanning their columns
+  const groups = []; for (const it of SHOW) { const g = groups[groups.length - 1]; if (g && g.u === it.unit) g.n++; else groups.push({ u: it.unit, n: 1 }); }
+  h += `<div class="scroll"><table class="grid ov"><thead><tr><th class="fx0" rowspan="2">#</th><th class="fx1" rowspan="2">Student</th>${groups.map((g) => `<th colspan="${g.n}" class="uhd" title="${esc((g.u.term ? g.u.term + ' · ' : '') + g.u.code + ' ' + g.u.title)}">${esc(g.u.code)} · ${esc(g.u.title)}</th>`).join('')}<th rowspan="2">Total</th></tr>
+   <tr>${SHOW.map((it) => `<th title="${esc(it.data.title)}">${it.kind === 'test' ? 'Test' : esc(it.data.short || it.data.title.slice(0, 10))}</th>`).join('')}</tr></thead><tbody>`;
   S.forEach((s, i) => {
-    const R = recsOf(s.sid); let d = 0, sus = false;
-    const cells = SHOW.map((it) => { const r = R.find((x) => x.item === it.id); const c = cellOf(r, it); if (r) d += statsFromRec(r, it).percent; if (c.sus) sus = true; return `<td class="${c.c} ${c.sus ? 'sus' : ''}" title="${esc(c.title || '')}">${c.txt}</td>`; }).join('');
-    h += `<tr><td>${i + 1}</td><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td>${cells}<td>${Math.round(d / SHOW.length)}%</td></tr>`;
+    const R = recsOf(s.sid); let d = 0;
+    const cells = SHOW.map((it) => { const r = R.find((x) => x.item === it.id); const c = cellOf(r, it); if (r) d += statsFromRec(r, it).percent; return `<td class="${c.c} ${c.sus ? 'sus' : ''}" title="${esc(c.title || '')}">${c.txt}</td>`; }).join('');
+    h += `<tr><td class="fx0">${i + 1}</td><td class="nm fx1" data-stu="${s.sid}">${esc(s.name)}</td>${cells}<td>${SHOW.length ? Math.round(d / SHOW.length) : 0}%</td></tr>`;
   });
   return h + '</tbody></table></div>';
 }
