@@ -37,6 +37,11 @@ let USER = store.get('cs11:user');           // {sid, token, name, cls}
 let RECS = {};                                // item -> record
 let VIEW = store.get('cs11:view') || { item: ITEMS[0].id, step: 'theory' };
 let TAB = 'log';
+let MYTR = null;                              // own trainer results {ddl:[…], …} from the server
+const TR_NAMES = { ddl: 'SQL DDL', dml: 'SQL DML', dfd: 'DFD', norm: 'Normalisation', valid: 'Validation', db: 'Database', agg: 'Aggregates' };
+const trKey = (url) => { try { const p = new URL(url).pathname.replace(/^\/+|\/+$/g, ''); return p === '' ? 'ddl' : p; } catch (e) { return ''; } };
+const trBest = (L) => (L && L.length ? L.reduce((a, b) => (b.percent > a.percent ? b : a)) : null);
+const fmtD = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }); };
 const PENDING = 'cs11:pending';
 const recKey = () => 'cs11:recs:' + (USER ? USER.sid : 'anon');
 function loadLocal() { RECS = store.get(recKey()) || {}; }
@@ -96,6 +101,7 @@ const API = (() => {
     login: (b) => call('login', { method: 'POST', body: JSON.stringify(b) }),
     save: (rec) => call('save', { method: 'POST', body: JSON.stringify({ token: USER.token, rec }) }),
     mine: () => call('mine', { qs: '&token=' + encodeURIComponent(USER.token) }),
+    mytrainers: () => call('mytrainers', { qs: '&token=' + encodeURIComponent(USER.token) }),
     all: (pin) => call('all', {}, pin),
     trainers: (pin) => call('trainers', {}, pin),
     post: (pin, action, b) => call(action, { method: 'POST', body: JSON.stringify(b) }, pin),
@@ -138,6 +144,25 @@ async function pullMine() {
     }
     saveLocal(); render();
   } catch (e) { if (e.status === 401) { setSync('Log in again'); } }
+  pullTrainers();
+}
+async function pullTrainers() {
+  if (!USER || !ONLINE) return;
+  try {
+    MYTR = (await API.mytrainers()).trainers || {};
+    // credit the trainer step of every topic whose trainer already has results (also work done before the course)
+    for (const it of ITEMS) {
+      if (it.kind !== 'topic' || !it.data.trainers) continue;
+      const found = it.data.trainers.map((t) => [t, trBest(MYTR[trKey(t.url)])]).filter(([, b]) => b);
+      const r = RECS[it.id];
+      if (found.length && !(r && r.steps && r.steps.trainer)) {
+        rec(it.id).steps.trainer = nowIso();
+        log(it.id, 'ok', 'Trainer results found: ' + found.map(([t, b]) => `${t.name} – ${b.percent}% (mark ${b.mark})`).join('; '));
+        touch(it.id);
+      }
+    }
+    render();
+  } catch (e) { /* trainer results are optional */ }
 }
 function touch(item) { rec(item).updatedLocal = nowIso(); saveLocal(); queueSync(item); updateChrome(); }
 
@@ -146,7 +171,7 @@ function renderWho() {
   const w = $('who');
   if (USER) w.innerHTML = `<span class="me"><b>${esc(USER.name)}</b> · ${esc(USER.cls)}</span><span class="sync" id="sync"></span><button class="tbtn" id="out">Log out</button><button class="tbtn" id="btnT">Teacher</button>`;
   else w.innerHTML = `<span class="sync" id="sync"></span><button class="tbtn" id="btnT">Teacher</button>`;
-  if ($('out')) $('out').onclick = () => { if (confirm('Log out on this device?')) { USER = null; store.del('cs11:user'); RECS = {}; render(); } };
+  if ($('out')) $('out').onclick = () => { if (confirm('Log out on this device?')) { USER = null; store.del('cs11:user'); RECS = {}; MYTR = null; render(); } };
   $('btnT').onclick = openTeacher;
 }
 function updateChrome() { $('progbar').style.width = (USER ? overall() : 0) + '%'; renderSteps(); renderPane(); }
@@ -201,7 +226,10 @@ function renderPane() {
   } else {
     let h = '<table class="sumt"><tr><th>Topic</th><th class="n">Done</th><th class="n">Score</th></tr>';
     for (const it of ITEMS) { const s = topicStats(it); h += `<tr><td>${esc(it.data.title)}</td><td class="n">${s.percent}%</td><td class="n">${s.score}/${s.max}</td></tr>`; }
-    p.innerHTML = h + '</table><p class="empty" style="margin-top:10px">Written answers are marked by your teacher.</p>';
+    let t = '';
+    if (MYTR) { const rows = Object.keys(TR_NAMES).map((k) => [k, trBest(MYTR[k]), (MYTR[k] || []).length]).filter(([, b]) => b);
+      t = `<h3 style="margin:14px 0 6px;font-size:14px">Trainers</h3>` + (rows.length ? `<table class="sumt"><tr><th>Trainer</th><th class="n">Best</th><th class="n">Mark</th><th class="n">Tries</th></tr>${rows.map(([k, b, n]) => `<tr><td>${TR_NAMES[k]}</td><td class="n">${b.percent}%</td><td class="n">${b.mark}</td><td class="n">${n}</td></tr>`).join('')}</table>` : '<p class="empty">No trainer results yet.</p>'); }
+    p.innerHTML = h + '</table>' + t + '<p class="empty" style="margin-top:10px">Written answers are marked by your teacher.</p>';
   }
 }
 function wrTitle(item, k) { if (k === 'hw') return 'Homework'; const it = ITEM[item]; if (k.startsWith('exam-')) { const e = (it.data.exam || []).find((x) => 'exam-' + x.id === k); return 'Exam task ' + (e ? e.src : k); } if (k.startsWith('tw-')) return 'Test – written ' + k.slice(3); return k; }
@@ -350,8 +378,16 @@ function trainerHTML(it) {
   let h = `<div class="lesson"><p>Practise in the trainer${it.data.trainers.length > 1 ? 's' : ''}. The trainer opens already signed in as <b>${esc(USER.name)}</b>, <b>${esc(USER.cls)}</b> – you do not need to type your name again, and your teacher sees your trainer results next to this course.</p></div>`;
   const who = `name=${encodeURIComponent(USER.name)}&cls=${encodeURIComponent(USER.cls)}`;
   for (const tr of it.data.trainers) h += `<div class="trainer"><div class="ic">🛠️</div><div><h3 style="margin:0 0 6px">${esc(tr.name)}</h3><p style="margin:0 0 8px">${tr.what}</p>
-   <div class="row"><a class="btn pri" href="${tr.url}${tr.url.includes('?') ? '&' : '?'}${who}" target="_blank" rel="noopener" data-open="${esc(tr.name)}" style="text-decoration:none">Open the trainer ↗</a></div></div></div>`;
+   <div class="row"><a class="btn pri" href="${tr.url}${tr.url.includes('?') ? '&' : '?'}${who}" target="_blank" rel="noopener" data-open="${esc(tr.name)}" style="text-decoration:none">Open the trainer ↗</a></div>${trResultsHTML(trKey(tr.url))}</div></div>`;
   return h + (r && r.steps.trainer ? '<div class="banner"><span>Trainer step marked as finished ✓</span></div>' : `<div class="row"><button class="btn" id="trDone">I have finished the trainer${it.data.trainers.length > 1 ? 's' : ''}</button></div>`);
+}
+
+function trResultsHTML(k) {
+  if (!MYTR) return ONLINE ? '<p class="empty" style="margin:8px 0 0">Loading your trainer results…</p>' : '';
+  const L = MYTR[k] || [];
+  if (!L.length) return '<p class="empty" style="margin:8px 0 0">No results in this trainer yet.</p>';
+  const b = trBest(L);
+  return `<div class="trres"><div><b>Your best: ${b.percent}%</b> · mark <b>${b.mark}</b>${b.total ? ` · ${b.done}/${b.total} steps` : ''}</div><ul>${L.slice(0, 5).map((r) => `<li>${esc(fmtD(r.updated))}${r.variant ? ' · ' + esc(r.variant) : ''} — ${r.percent}% · mark ${r.mark}${r.total ? ` · ${r.done}/${r.total} steps` : ''}</li>`).join('')}</ul>${L.length > 5 ? `<p class="empty">+ ${L.length - 5} earlier attempt(s)</p>` : ''}</div>`;
 }
 
 /* ---------- written answers ---------- */
@@ -572,7 +608,7 @@ async function renderTeacher() {
   const b = $('tbody');
   if (TTAB === 'overview') { b.innerHTML = tOverview(); const tu = $('tunit'); if (tu) tu.onchange = (e) => { TUNIT = e.target.value; renderTeacher(); }; }
   if (TTAB === 'written') b.innerHTML = tWritten();
-  if (TTAB === 'student') b.innerHTML = tStudent();
+  if (TTAB === 'student') { if (!TTR) { try { TTR = (await API.trainers(TPIN)).trainers; } catch (e) { TTR = null; } } b.innerHTML = tStudent(); }
   if (TTAB === 'students') b.innerHTML = tStudents();
   if (TTAB === 'trainers') { b.innerHTML = '<p class="empty">Loading the trainers’ results…</p>'; if (!TTR) { try { TTR = (await API.trainers(TPIN)).trainers; } catch (e) { b.innerHTML = `<div class="fb bad">${esc(apiErr(e))}</div>`; return; } } b.innerHTML = tTrainers(); }
   b.querySelectorAll('[data-stu]').forEach((e) => e.onclick = () => { TSTU = e.dataset.stu; TTAB = 'student'; renderTeacher(); });
@@ -638,7 +674,11 @@ function tStudent() {
   const S = stuOfCls(); if (!S.length) return '<p class="empty">No students yet.</p>';
   if (!TSTU || !S.find((s) => s.sid === TSTU)) TSTU = S[0].sid;
   const s = S.find((x) => x.sid === TSTU), R = recsOf(s.sid);
+  let h0 = '';
+  if (TTR) { const T = trOf(s), rows = Object.keys(TR_NAMES).filter((k) => T[k].length);
+    h0 = `<div class="card" style="padding:12px 14px;margin:10px 0"><h3 style="margin:0 0 6px;font-size:17px">Trainers</h3>` + (rows.length ? `<table class="sumt"><tr><th>Trainer</th><th>Best</th><th>Mark</th><th>Attempts</th><th>Last</th></tr>${rows.map((k) => { const b = trBest(T[k]); return `<tr><td>${TR_NAMES[k]}</td><td>${b.percent}%${b.total ? ` (${b.done}/${b.total})` : ''}</td><td>${b.mark}</td><td>${T[k].length}</td><td>${esc(fmtD(T[k].map((r) => r.updated).sort().pop()))}</td></tr>`; }).join('')}</table>` : '<p class="empty" style="margin:0">No trainer results under this name.</p>') + '</div>'; }
   let h = `<div class="row" style="margin:0 0 10px"><label>Student <select id="tsel" class="txt" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-height:38px">${S.map((x) => `<option value="${x.sid}" ${x.sid === TSTU ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label><span class="empty">last login ${fmt(s.last)}</span></div>`;
+  h += h0;
   for (const it of ITEMS) {
     const r = R.find((x) => x.item === it.id); if (!r) continue;
     const st = statsFromRec(r, it), f = allFlags(r);
@@ -655,28 +695,34 @@ function tStudents() {
   const S = stuOfCls();
   return S.length ? `<table class="grid"><thead><tr><th>#</th><th>Student</th><th>First login</th><th>Last login</th><th>Code</th><th></th></tr></thead><tbody>${S.map((s, i) => `<tr><td>${i + 1}</td><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td><td>${fmt(s.created)}</td><td>${fmt(s.last)}</td><td>${s.hasCode ? 'set' : '<b>not set</b>'}</td><td><button class="btn" data-reset="${s.sid}">Reset code</button></td></tr>`).join('')}</tbody></table><p class="empty">A student who forgot the code: press “Reset code”, then the student logs in with a new code.</p>` : '<p class="empty">No students yet.</p>';
 }
-const TR_NAMES = { ddl: 'SQL DDL', dml: 'SQL DML', dfd: 'DFD', norm: 'Normalisation', valid: 'Validation', db: 'Database', agg: 'Aggregates' };
 const nameKey = (s) => String(s || '').toLowerCase().replace(/[^a-zа-яёәіңғүұқөһ]/g, '');
+function trOf(s) {
+  const nk = nameKey(s.name), nk2 = nameKey(s.name.split(' ').reverse().join(' ')), out = {};
+  for (const k of Object.keys(TR_NAMES)) out[k] = (TTR && TTR[k] || []).filter((r) => { const n = nameKey(r.name); return (n === nk || n === nk2) && (!r.cls || nameKey(r.cls) === nameKey(s.cls)); });
+  return out;
+}
 function tTrainers() {
   const S = stuOfCls(); const keys = Object.keys(TR_NAMES);
-  let h = `<p class="empty">Results from the trainers site (sql-trainer), matched by name and class. Best result per trainer.</p><div class="scroll"><table class="grid"><thead><tr><th>Student</th>${keys.map((k) => `<th>${TR_NAMES[k]}</th>`).join('')}</tr></thead><tbody>`;
+  let h = `<p class="empty">Results from the trainers site (sql-trainer), matched by name and class – including work done before the course. Best result per trainer: percent · mark (85% → 5, 70% → 4, 50% → 3).</p><div class="scroll"><table class="grid"><thead><tr><th>Student</th>${keys.map((k) => `<th>${TR_NAMES[k]}</th>`).join('')}</tr></thead><tbody>`;
   for (const s of S) {
     const nk = nameKey(s.name), nk2 = nameKey(s.name.split(' ').reverse().join(' '));
     h += `<tr><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td>` + keys.map((k) => {
       const L = (TTR[k] || []).filter((r) => { const n = nameKey(r.name); return (n === nk || n === nk2) && (!r.cls || nameKey(r.cls) === nameKey(s.cls)); });
       if (!L.length) return '<td class="c0">–</td>';
-      const best = L.map((r) => r.percent ?? (r.max ? Math.round(100 * r.score / r.max) : r.done && r.total ? Math.round(100 * r.done / r.total) : 0)).sort((a, b) => b - a)[0];
-      return `<td class="${best >= 100 ? 'c3' : best >= 50 ? 'c2' : 'c1'}" title="${L.length} record(s)">${best}%</td>`;
+      const b = trBest(L), best = b.percent;
+      return `<td class="${best >= 100 ? 'c3' : best >= 50 ? 'c2' : 'c1'}" title="${L.length} record(s); last ${esc(fmtD(L.map((r) => r.updated).sort().pop()))}">${best}% · ${b.mark}</td>`;
     }).join('') + '</tr>';
   }
-  const known = new Set(S.map((s) => nameKey(s.name)));
+  const known = new Set(S.flatMap((s) => [nameKey(s.name), nameKey(s.name.split(' ').reverse().join(' '))]));
   const extra = new Set(); for (const k of keys) for (const r of TTR[k] || []) if (nameKey(r.cls) === nameKey(TCLS) && !known.has(nameKey(r.name))) extra.add(r.name);
   return h + '</tbody></table></div>' + (extra.size ? `<p class="empty">In the trainers but not in the course (different spelling?): ${[...extra].map(esc).join(', ')}</p>` : '');
 }
-function exportCSV() {
+async function exportCSV() {
   if (!TDATA) return; const S = stuOfCls();
-  const head = ['Student', 'Class', ...ITEMS.map((it) => (it.kind === 'test' ? 'Test ' + it.unit.code : it.data.title) + (it.kind === 'test' ? ' (score)' : ' (%)')), 'Flags'];
-  const rows = S.map((s) => { const R = recsOf(s.sid); const f = []; return [s.name, s.cls, ...ITEMS.map((it) => { const r = R.find((x) => x.item === it.id); if (!r) return ''; f.push(...allFlags(r)); const st = statsFromRec(r, it); return it.kind === 'test' ? (r.locked ? st.score + '/' + st.max : 'started') : st.percent; }), f.join(' | ')]; });
+  if (!TTR) { try { TTR = (await API.trainers(TPIN)).trainers; } catch (e) { TTR = null; } }
+  const TK = Object.keys(TR_NAMES);
+  const head = ['Student', 'Class', ...ITEMS.map((it) => (it.kind === 'test' ? 'Test ' + it.unit.code : it.data.title) + (it.kind === 'test' ? ' (score)' : ' (%)')), ...TK.flatMap((k) => ['Trainer ' + TR_NAMES[k] + ' (%)', 'Trainer ' + TR_NAMES[k] + ' (mark)']), 'Flags'];
+  const rows = S.map((s) => { const R = recsOf(s.sid); const f = []; const T = trOf(s); return [s.name, s.cls, ...ITEMS.map((it) => { const r = R.find((x) => x.item === it.id); if (!r) return ''; f.push(...allFlags(r)); const st = statsFromRec(r, it); return it.kind === 'test' ? (r.locked ? st.score + '/' + st.max : 'started') : st.percent; }), ...TK.flatMap((k) => { const bb = trBest(T[k]); return bb ? [bb.percent, bb.mark] : ['', '']; }), f.join(' | ')]; });
   const csv = '﻿' + [head, ...rows].map((r) => r.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `CS11_${TCLS}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }

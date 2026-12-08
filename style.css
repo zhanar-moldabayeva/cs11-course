@@ -135,7 +135,8 @@ pre code{background:none;padding:0}
 .tfb{background:light-dark(#e8f1ff,#1b2738);border-left:4px solid #3b7ddd;border-radius:6px;padding:10px 14px;margin-top:10px;font-size:14px}
 .examimg{max-width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;margin:8px 0}
 .trainer{display:flex;gap:16px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0;background:light-dark(#fafbfc,#22282d)}
-.trainer .ic{font-size:40px;line-height:1}
+.trainer .ic{font-size:40px;line-height:1;flex:0 0 52px;text-align:center;overflow:hidden}
+.trainer>div:last-child{flex:1;min-width:0}
 
 /* login */
 .login{max-width:420px}
@@ -188,3 +189,7 @@ pre code{background:none;padding:0}
 .gform input.cm{flex:1;min-width:200px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111417;color:#fff;padding:10px 16px;border-radius:8px;z-index:60;font-size:14px;max-width:90vw}
 @media print{.top,.steps,.side{display:none}.wrap{display:block}}
+
+.trres{margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:13px}
+.trres ul{margin:4px 0 0;padding-left:18px}
+.trres li{margin:2px 0;color:var(--mute)}

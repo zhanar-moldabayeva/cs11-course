@@ -10,6 +10,7 @@
 //   POST delete  {id}                       -> delete one progress record
 //   POST resetcode {sid}                    -> forget a student's code (they set a new one at next login)
 //   GET  trainers                           -> results of the sql-trainer trainers (same database)
+//   GET  mytrainers&token=…                 -> the logged-in student's own trainer results (matched by name and class)
 import crypto from 'node:crypto';
 import * as store from '../lib/store.js';
 
@@ -17,6 +18,29 @@ const CLASSES = ['11C', '11H'];
 const K_STU = 'course:students';
 const K_REC = 'course:progress';
 const TRAINERS = ['ddl', 'dml', 'dfd', 'norm', 'valid', 'db', 'agg'];
+const MARKS = [[85, 5], [70, 4], [50, 3], [0, 2]]; // same thresholds as the trainers
+const nameKey = (x) => String(x || '').toLowerCase().replace(/[^a-zа-яёәіңғүұқөһ]/g, '');
+function trainerSummary(r) {
+  const tasks = Array.isArray(r.tasks) ? r.tasks : [];
+  const total = r.total ?? tasks.length ?? null;
+  const done = r.done ?? tasks.filter((t) => t.done || t.status === 'done').length;
+  let percent = r.percent ?? (r.max ? Math.round((100 * r.score) / r.max) : total ? Math.round((100 * done) / total) : 0);
+  percent = Math.max(0, Math.min(100, Number(percent) || 0));
+  const mark = Number.isFinite(r.mark) ? r.mark : MARKS.find(([t]) => percent >= t)[1];
+  return { name: r.name, cls: r.cls, variant: r.variantTitle || r.scenarioTitle || r.variant || r.scenario || r.task || '', percent, mark, done, total,
+    score: r.score ?? null, max: r.max ?? null, finished: r.finished ?? null, updated: r.updated || r.savedAt || '' };
+}
+async function trainerResultsOf(name, cls) {
+  const a = nameKey(name), b = nameKey(String(name).split(' ').reverse().join(' ')), c = nameKey(cls);
+  const out = {};
+  for (const t of TRAINERS) {
+    try {
+      out[t] = (await store.trainerResults(t)).filter((r) => { const n = nameKey(r.name); return (n === a || n === b) && (!r.cls || nameKey(r.cls) === c); })
+        .map(trainerSummary).sort((x, y) => String(y.updated).localeCompare(String(x.updated)));
+    } catch { out[t] = []; }
+  }
+  return out;
+}
 const MAX_REC = 96 * 1024;
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -86,6 +110,12 @@ export default async function handler(req, res) {
       return res.status(200).json({ records: Object.values(all).filter((r) => r.sid === sid) });
     }
 
+    if (action === 'mytrainers' && req.method === 'GET') {
+      const sid = verify(req.query.token); if (!sid) return res.status(401).json({ error: 'Log in again.' });
+      const st = await store.hget(K_STU, sid); if (!st) return res.status(401).json({ error: 'Log in again.' });
+      return res.status(200).json({ trainers: await trainerResultsOf(st.name, st.cls) });
+    }
+
     // ---------- teacher ----------
     if (!pinOk(req)) return res.status(401).json({ error: 'Wrong PIN' });
     if (action === 'all' && req.method === 'GET') {
@@ -117,7 +147,7 @@ export default async function handler(req, res) {
       const out = {};
       for (const t of TRAINERS) {
         try {
-          out[t] = (await store.trainerResults(t)).map((r) => ({ name: r.name, cls: r.cls, variant: r.variant || r.task || '', percent: r.percent ?? null, done: r.done ?? null, total: r.total ?? null, score: r.score ?? null, max: r.max ?? null, finished: r.finished ?? null, updated: r.updated || r.savedAt || '' }));
+          out[t] = (await store.trainerResults(t)).map(trainerSummary);
         } catch { out[t] = []; }
       }
       return res.status(200).json({ trainers: out });
