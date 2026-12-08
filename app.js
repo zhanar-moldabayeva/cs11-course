@@ -634,11 +634,11 @@ function statsFromRec(r, it) {
 function tOverview() {
   const S = stuOfCls(); if (!S.length) return `<p class="empty">No students of ${TCLS} have logged in yet.</p>`;
   const SHOW = TUNIT === 'all' ? ITEMS : ITEMS.filter((it) => it.unit.id === TUNIT);
-  let h = `<div class="row" style="margin:0 0 8px"><label>Unit <select id="tunit" class="txt" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-height:38px"><option value="all">All units</option>${C.units.map((u) => `<option value="${u.id}" ${u.id === TUNIT ? 'selected' : ''}>${esc((u.term ? u.term + ' · ' : '') + u.code + ' ' + u.title)}</option>`).join('')}</select></label></div><p class="empty">Percent = steps completed in the topic; tests show the score. <span class="flag">orange</span> = possible cheating (hover to see why). Click a name to open the student.</p><div class="scroll"><table class="grid"><thead><tr><th>#</th><th>Student</th>${SHOW.map((it) => `<th title="${esc(it.data.title)}">${it.kind === 'test' ? 'Test ' + esc(it.unit.code) : esc(it.data.short || it.data.title.slice(0, 10))}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  let h = `<div class="row" style="margin:0 0 8px"><label>Unit <select id="tunit" class="txt" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;min-height:38px"><option value="all">All units</option>${C.units.map((u) => `<option value="${u.id}" ${u.id === TUNIT ? 'selected' : ''}>${esc((u.term ? u.term + ' · ' : '') + u.code + ' ' + u.title)}</option>`).join('')}</select></label></div><p class="empty">Percent = steps completed in the topic; tests show the score. <span class="flag">orange</span> grade = possible cheating in that task (hover to see why). Click a name to open the student.</p><div class="scroll"><table class="grid"><thead><tr><th>#</th><th>Student</th>${SHOW.map((it) => `<th title="${esc(it.data.title)}">${it.kind === 'test' ? 'Test ' + esc(it.unit.code) : esc(it.data.short || it.data.title.slice(0, 10))}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
   S.forEach((s, i) => {
     const R = recsOf(s.sid); let d = 0, sus = false;
     const cells = SHOW.map((it) => { const r = R.find((x) => x.item === it.id); const c = cellOf(r, it); if (r) d += statsFromRec(r, it).percent; if (c.sus) sus = true; return `<td class="${c.c} ${c.sus ? 'sus' : ''}" title="${esc(c.title || '')}">${c.txt}</td>`; }).join('');
-    h += `<tr class="${sus ? 'sus' : ''}"><td>${i + 1}</td><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td>${cells}<td>${Math.round(d / SHOW.length)}%</td></tr>`;
+    h += `<tr><td>${i + 1}</td><td class="nm" data-stu="${s.sid}">${esc(s.name)}</td>${cells}<td>${Math.round(d / SHOW.length)}%</td></tr>`;
   });
   return h + '</tbody></table></div>';
 }
@@ -651,11 +651,11 @@ function partHTML(r, k, w) {
   if (k.startsWith('exam-')) { const e = it.data.exam.find((x) => 'exam-' + x.id === k); if (e) task = `<details><summary>Task and mark scheme</summary><div class="lesson">${e.html}</div><div class="ms">${e.ms}</div></details>`; }
   if (k.startsWith('tw-')) { const e = (it.data.written || [])[+k.slice(3) - 1]; if (e) task = `<details><summary>Task and mark scheme</summary><div class="lesson">${e.html}</div><div class="ms">${e.ms || ''}</div></details>`; }
   const m = w.meta || {};
-  return `<div class="wr ${f.length ? '' : 'sent'}" style="${f.length ? 'border-color:var(--warn);background:light-dark(#fff6ea,#2e2415)' : ''}"><div class="row" style="margin:0;justify-content:space-between"><b>${esc(r.name)} · ${esc(it ? it.data.title : r.item)} · ${esc(wrTitle(r.item, k))}</b><span class="empty">${fmt(w.at)} · ${words(w.text)} words</span></div>
+  return `<div class="wr sent"><div class="row" style="margin:0;justify-content:space-between"><b>${esc(r.name)} · ${esc(it ? it.data.title : r.item)} · ${esc(wrTitle(r.item, k))}</b><span class="empty">${fmt(w.at)} · ${words(w.text)} words</span></div>
    ${task}<div class="ans">${esc(w.text)}</div>
    <div class="meta"><span>key presses: ${m.keys || 0}</span><span>typing time: ${Math.round((m.activeMs || 0) / 60000)} min</span><span>paste attempts: ${m.pastes || 0}</span><span>inserted blocks: ${m.big || 0}</span><span>left page: ${m.blurs || 0}</span></div>
    ${f.map((x) => `<span class="flag">${esc(x)}</span>`).join('')}
-   <div class="gform"><input class="mk" type="number" min="0" max="${mx}" step="0.5" value="${T ? T.mark : ''}" data-mk="${r.id}|${k}" aria-label="Mark"> / ${mx}<input class="cm" value="${esc(T ? T.comment : '')}" placeholder="Comment for the student" data-cm="${r.id}|${k}"><button class="btn pri" data-grade="${r.id}|${k}|${mx}">${T ? 'Update mark' : 'Save mark'}</button>${T ? `<span class="empty">marked ${fmt(T.at)}</span>` : ''}</div></div>`;
+   <div class="gform"><input class="mk ${f.length ? 'susg' : ''}" type="number" min="0" max="${mx}" step="0.5" value="${T ? T.mark : ''}" data-mk="${r.id}|${k}" aria-label="Mark" ${f.length ? `title="Possible cheating: ${esc(f.join('; '))}"` : ''}> / ${mx}<input class="cm" value="${esc(T ? T.comment : '')}" placeholder="Comment for the student" data-cm="${r.id}|${k}"><button class="btn pri" data-grade="${r.id}|${k}|${mx}">${T ? 'Update mark' : 'Save mark'}</button>${T ? `<span class="empty">marked ${fmt(T.at)}</span>` : ''}</div></div>`;
 }
 function bindGrades(b) {
   b.querySelectorAll('[data-grade]').forEach((e) => e.onclick = async () => {
@@ -668,7 +668,7 @@ function tWritten() {
   const S = new Set(stuOfCls().map((s) => s.sid)); const list = [];
   for (const r of TDATA.records) if (S.has(r.sid)) for (const [k, w] of writtenParts(r)) if (!(r.teacher && r.teacher[k])) list.push([r, k, w]);
   list.sort((a, b) => String(a[2].at).localeCompare(String(b[2].at)));
-  return list.length ? `<p class="empty">${list.length} answer(s) waiting for a mark, oldest first. Answers with an orange frame have signs of cheating.</p>` + list.map(([r, k, w]) => partHTML(r, k, w)).join('') : '<p class="empty">Nothing to mark in this class. 🎉</p>';
+  return list.length ? `<p class="empty">${list.length} answer(s) waiting for a mark, oldest first. An orange mark box means signs of cheating in that answer.</p>` + list.map(([r, k, w]) => partHTML(r, k, w)).join('') : '<p class="empty">Nothing to mark in this class. 🎉</p>';
 }
 function tStudent() {
   const S = stuOfCls(); if (!S.length) return '<p class="empty">No students yet.</p>';
@@ -682,7 +682,7 @@ function tStudent() {
   for (const it of ITEMS) {
     const r = R.find((x) => x.item === it.id); if (!r) continue;
     const st = statsFromRec(r, it), f = allFlags(r);
-    h += `<div class="card" style="padding:12px 14px;margin:10px 0"><div class="row" style="margin:0;justify-content:space-between"><h3 style="margin:0;font-size:17px">${esc(it.data.title)}</h3><span>${it.kind === 'test' ? `score ${st.score}/${st.max}` : `${st.percent}% · questions ${st.score}/${st.max}`} · updated ${fmt(r.savedAt || r.updated)} ${r.locked || r.test ? `<button class="btn" data-unlock="${r.id}">Reopen</button>` : ''}<button class="btn" data-delrec="${r.id}">Delete</button></span></div>
+    h += `<div class="card" style="padding:12px 14px;margin:10px 0"><div class="row" style="margin:0;justify-content:space-between"><h3 style="margin:0;font-size:17px">${esc(it.data.title)}</h3><span><span class="${f.length ? 'susg' : ''}" ${f.length ? `title="Possible cheating: ${esc(f.join('; '))}"` : ''}>${it.kind === 'test' ? `score ${st.score}/${st.max}` : `${st.percent}% · questions ${st.score}/${st.max}`}</span> · updated ${fmt(r.savedAt || r.updated)} ${r.locked || r.test ? `<button class="btn" data-unlock="${r.id}">Reopen</button>` : ''}<button class="btn" data-delrec="${r.id}">Delete</button></span></div>
       ${f.map((x) => `<span class="flag">${esc(x)}</span>`).join('')}
       ${it.kind === 'topic' ? `<p class="empty" style="margin:6px 0">Steps: ${stepsOf(it).map((x) => (r.steps && r.steps[x.id] ? '✓ ' : '○ ') + x.title).join(' · ')}</p>` : ''}
       ${writtenParts(r).map(([k, w]) => partHTML(r, k, w)).join('')}

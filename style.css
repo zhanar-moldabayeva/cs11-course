@@ -179,7 +179,9 @@ pre code{background:none;padding:0}
 .grid td.c1{background:light-dark(#eef7f1,#1b2e24)}
 .grid td.c2{background:light-dark(#d4efdf,#1d4030)}
 .grid td.c3{background:light-dark(#b7e4c9,#22553c);font-weight:600}
-.grid td.sus,.grid tr.sus td.nm{background:light-dark(#ffd8a8,#5a3a10)!important}
+.grid td.sus{background:light-dark(#ffd8a8,#5a3a10)!important}
+.susg{background:light-dark(#ffd8a8,#5a3a10)!important;border-radius:4px;padding:0 4px}
+input.mk.susg{border-color:var(--warn)!important;padding:6px 8px}
 .scroll{overflow:auto;max-height:70vh}
 .flag{display:inline-block;background:light-dark(#ffe3bf,#4a3313);color:light-dark(#8a4b00,#ffc56b);border-radius:4px;padding:1px 6px;font-size:12px;margin:2px 4px 2px 0;font-weight:600}
 .ans{white-space:pre-wrap;background:var(--soft);border-radius:6px;padding:10px 12px;font-size:14.5px;margin:6px 0}
