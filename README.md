@@ -6,6 +6,7 @@ Students study the theory, answer check questions, practise, use the trainers, d
 Current content:
 - **Term 1** – Unit 11.1A *Computer systems: software* (10 topics + unit test), Unit 11.1B *Web design* (4 topics + unit test), Unit 11.1C *Project development: analysis* (4 topics + unit test).
 - **Term 2** – Unit 11.2A *Information systems* (9 topics + unit test) and Unit 11.2B *Project development: design* (6 topics + unit test).
+- **Term 3** – Unit 11.3A *Data presentation* (5 topics + unit test), Unit 11.3B *Web programming* (PHP + MySQL, 5 topics + unit test), Unit 11.3C *Network technologies* (6 topics + unit test).
 
 ## How a topic works
 

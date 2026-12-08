@@ -326,7 +326,7 @@ function theoryHTML(it) {
     if (typeof b === 'string') h += b;
     else if (b.check) { n++; h += `<div class="kick" style="margin-top:14px">Check yourself</div>` + qHTML(it.id, b.check, ''); }
   }
-  h += `</div><p class="src">Based on: ${t.source.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(a)}</a>`).join(' · ')}</p>`;
+  h += `</div><p class="src">Based on: ${t.source.map(([a, u]) => u ? `<a href="${u}" target="_blank" rel="noopener">${esc(a)}</a>` : esc(a)).join(' · ')}</p>`;
   const checks = theoryChecks(t), r = RECS[it.id];
   const tried = checks.filter((q) => r && r.checks[q.id] && (r.checks[q.id].ok || r.checks[q.id].tries >= 2)).length;
   h += r && r.steps.theory ? `<div class="banner"><span>Theory completed ✓</span></div>`

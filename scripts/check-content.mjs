@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 const ctx = { window: {} }; vm.createContext(ctx);
-const FILES = ['content/unit-1a.js', 'content/unit-1b.js', 'content/unit-1c.js', 'content/unit-2a.js', 'content/unit-2b.js'];
+const FILES = ['content/unit-1a.js', 'content/unit-1b.js', 'content/unit-1c.js', 'content/unit-2a.js', 'content/unit-2b.js', 'content/unit-3a.js', 'content/unit-3b.js', 'content/unit-3c.js'];
 for (const f of FILES) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
 const C = ctx.window.COURSE; const ids = new Set(); const errs = []; let nq = 0;
 const chk = (q, where) => {
