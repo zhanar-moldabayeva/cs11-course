@@ -17,7 +17,7 @@ import * as store from '../lib/store.js';
 const CLASSES = ['11C', '11H'];
 const K_STU = 'course:students';
 const K_REC = 'course:progress';
-const TRAINERS = ['ddl', 'dml', 'dfd', 'norm', 'valid', 'db', 'agg'];
+const TRAINERS = ['ddl', 'dml', 'dfd', 'norm', 'valid', 'db', 'agg', 'flow'];
 const MARKS = [[85, 5], [70, 4], [50, 3], [0, 2]]; // same thresholds as the trainers
 const nameKey = (x) => String(x || '').toLowerCase().replace(/[^a-zа-яёәіңғүұқөһ]/g, '');
 function trainerSummary(r) {

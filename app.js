@@ -38,7 +38,7 @@ let RECS = {};                                // item -> record
 let VIEW = store.get('cs11:view') || { item: ITEMS[0].id, step: 'theory' };
 let TAB = 'log';
 let MYTR = null;                              // own trainer results {ddl:[…], …} from the server
-const TR_NAMES = { ddl: 'SQL DDL', dml: 'SQL DML', dfd: 'DFD', norm: 'Normalisation', valid: 'Validation', db: 'Database', agg: 'Aggregates' };
+const TR_NAMES = { ddl: 'SQL DDL', dml: 'SQL DML', dfd: 'DFD', norm: 'Normalisation', valid: 'Validation', db: 'Database', agg: 'Aggregates', flow: 'Flowcharts' };
 const trKey = (url) => { try { const p = new URL(url).pathname.replace(/^\/+|\/+$/g, ''); return p === '' ? 'ddl' : p; } catch (e) { return ''; } };
 const trBest = (L) => (L && L.length ? L.reduce((a, b) => (b.percent > a.percent ? b : a)) : null);
 const fmtD = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }); };
